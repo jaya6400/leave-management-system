@@ -215,11 +215,12 @@ leave-management-system/
 ## Screenshots
 
 > ### Admin Dashboard
-> ![Admin Dashboard](./docs/screenshots/admin.png)
+> ![Admin Dashboard](./docs/screenshots/admin.PNG)
 
 > ### Register & Login Pages
-> ![Register Page](./docs/screenshots/register.png)
-> ![Login Page](./docs/screenshots/login.png)
+> ![Register Page](./docs/screenshots/register.PNG)
+
+> ![Login Page](./docs/screenshots/login.PNG)
 
 ### Login / Register Page
 - Clean auth interface with email/password fields
