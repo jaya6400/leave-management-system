@@ -1,297 +1,239 @@
 # Leave Management System
 
-A lightweight, full-stack leave management system built with Laravel and Next.js, allowing employees to apply for leave and admins to review and approve requests.
+A lightweight, full-stack leave management system built with Laravel and Next.js. Employees can apply for leave and track balances; admins can review, approve, or reject requests from a dedicated dashboard.
+
+---
+
+## Live Demo
+
+> Deployment on Netlify: [Website Link](https://leave-management-system-jd.netlify.app/)
+> **No backend needed.** Click **"Try demo"** on the login page to enable demo mode, then use one of the sample accounts below.
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@example.com | password |
+| Employee | john@example.com | password |
+
+Demo mode runs an in-memory mock API — all actions (apply, approve, reject) work within the session but reset on page refresh.
+
+---
 
 ## Features
 
-### Employee Features
-- ✅ Register and login with email/password
-- ✅ Apply for leave with reason and date range
-- ✅ View leave balance (remaining days per leave type)
-- ✅ Track all leave requests and their status (PENDING → APPROVED/REJECTED)
-- ✅ View admin notes on approved/rejected requests
+### Employee
+- Register and login with email/password
+- Apply for leave with leave type, date range, and reason
+- View leave balance (remaining days per type)
+- Track all submitted requests and their status
+- View admin notes on approved/rejected requests
 
-### Admin Features
-- ✅ View all employee leave requests
-- ✅ Approve or reject leave requests
-- ✅ Add admin notes/feedback for each decision
-- ✅ Admin dashboard with statistics:
-  - Total requests, Pending requests, Approved, Rejected
-  - Total employees count
-- ✅ Only admins can access admin routes (middleware-protected)
+### Admin
+- View all employee leave requests
+- Approve or reject with optional admin notes
+- Dashboard stats: total, pending, approved, rejected, total employees
+- Admin routes protected by middleware
 
-### Core System Logic
-- Status transitions: `PENDING` → `APPROVED` or `REJECTED`
-- Leave balance tracking (total days, used days, remaining days)
-- Automatic balance seeding for new employees
-- API-based authentication with Laravel Sanctum tokens
+### System
+- Status flow: `PENDING` → `APPROVED` / `REJECTED`
+- Automatic leave balance seeding for new employees
+- API authentication via Laravel Sanctum tokens
+- Demo mode with clickable credential cards (no backend required)
+
+---
 
 ## Tech Stack
 
-### Backend
-- **Framework**: Laravel 11
-- **Authentication**: Laravel Sanctum (API tokens)
-- **Database**: PostgreSQL
-- **Language**: PHP 8.3+
-- **Key Dependencies**: Composer packages listed in `backend/composer.json`
+| Layer | Technology |
+|---|---|
+| Backend | Laravel 11, PHP 8.3+, Laravel Sanctum |
+| Database | PostgreSQL 15+ |
+| Frontend | Next.js 16, React 19, TypeScript |
+| Styling | Tailwind CSS 4 |
+| HTTP | Fetch API with custom `apiFetch` wrapper |
 
-### Frontend
-- **Framework**: Next.js 16 (React 19)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS 4
-- **State Management**: React Hooks (useState, useEffect, useMemo)
-- **HTTP Client**: Fetch API with custom wrapper
-
-### Tools & Infrastructure
-- **API Testing**: Postman (optional)
-- **Database**: PostgreSQL 15+ (local or Docker)
-- **Package Managers**: npm (frontend), Composer (backend)
+---
 
 ## Architecture
 
 ```
 leave-management-system/
-├── backend/                    # Laravel API
+├── backend/
 │   ├── app/
-│   │   ├── Models/            # Eloquent models (User, LeaveRequest, LeaveBalance, LeaveType)
+│   │   ├── Models/            # User, LeaveRequest, LeaveBalance, LeaveType
 │   │   ├── Http/
-│   │   │   ├── Controllers/   # API controllers (AuthController, LeaveController)
-│   │   │   └── Middleware/    # EnsureUserIsAdmin (role protection)
-│   │   └── Services/          # Business logic (AuthService, LeaveService)
+│   │   │   ├── Controllers/   # AuthController, LeaveController
+│   │   │   └── Middleware/    # EnsureUserIsAdmin
+│   │   └── Services/          # AuthService, LeaveService
 │   ├── database/
-│   │   ├── migrations/        # Database schema
-│   │   └── seeders/           # Sample data (users, leave types, balances)
-│   └── routes/api.php         # API endpoints
+│   │   ├── migrations/
+│   │   └── seeders/
+│   └── routes/api.php
 │
-├── frontend/                   # Next.js SPA
-│   ├── app/
-│   │   ├── page.tsx           # Single-page app (login, dashboards)
-│   │   ├── layout.tsx         # Root layout
-│   │   └── globals.css        # Tailwind styles
-│   └── public/                # Static assets
-│
-└── docs/                       # Documentation
-    └── commands.txt           # Common artisan commands
+└── frontend/
+    ├── app/
+    │   ├── page.tsx            # Root orchestrator (auth + routing)
+    │   ├── layout.tsx
+    │   └── globals.css
+    ├── components/
+    │   ├── AuthPage.tsx        # Login / register + demo mode toggle
+    │   ├── EmployeeDashboard.tsx
+    │   └── AdminDashboard.tsx
+    ├── lib/
+    │   ├── api.ts              # Real API fetch wrapper
+    │   ├── mockApi.ts          # In-memory mock API (demo mode)
+    │   └── mockData.ts         # Sample users, balances, requests
+    └── types.ts                # Shared TypeScript types
 ```
 
-## Setup Instructions
+---
+
+## Setup
 
 ### Prerequisites
-- PHP 8.3+
-- Node.js 18+
+- PHP 8.3+, Composer
+- Node.js 18+, npm
 - PostgreSQL 15+
-- Composer
-- npm
 
-### Backend Setup
+### Backend
 
-1. **Navigate to backend directory**
-   ```bash
-   cd backend
-   ```
+```bash
+cd backend
+composer install
 
-2. **Install dependencies**
-   ```bash
-   composer install
-   ```
+# Start PostgreSQL (Docker)
+docker run --name leave-pg \
+  -e POSTGRES_DB=leave_management \
+  -e POSTGRES_USER=postgres \
+  -e POSTGRES_PASSWORD=secret \
+  -p 5432:5432 -d postgres:16
 
-3. **Start PostgreSQL with Docker**
-   ```bash
-   docker run --name leave-pg \
-     -e POSTGRES_DB=leave_management \
-     -e POSTGRES_USER=postgres \
-     -e POSTGRES_PASSWORD=secret \
-     -p 5432:5432 \
-     -d postgres:16
-   ```
+cp .env.example .env
+# Set DB_CONNECTION=pgsql, DB_DATABASE=leave_management in .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan serve
+# → http://localhost:8000
+```
 
-4. **Environment configuration**
-   ```bash
-   cp .env.example .env
-   # Edit .env: set DB_CONNECTION=pgsql, DB_DATABASE=leave_management
-   php artisan key:generate
-   ```
+### Frontend
 
-5. **Run migrations and seeders**
-   ```bash
-   php artisan migrate --seed
-   ```
+```bash
+cd frontend
+npm install
 
-6. **Start the backend server**
-   ```bash
-   php artisan serve
-   # Backend runs on http://localhost:8000
-   ```
+# .env.local
+NEXT_PUBLIC_API_URL=http://localhost:8000/api
 
-### Frontend Setup
+npm run dev
+# → http://localhost:3000
+```
 
-1. **Navigate to frontend directory**
-   ```bash
-   cd frontend
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Environment configuration**
-   ```bash
-   # Create .env (if needed)
-   NEXT_PUBLIC_API_URL=http://localhost:8000/api
-   ```
-
-4. **Start the development server**
-   ```bash
-   npm run dev
-   # Frontend runs on http://localhost:3000
-   ```
+---
 
 ## API Endpoints
 
-### Authentication
-- `POST /api/register` - Register new user
-- `POST /api/login` - Login with email/password
-- `GET /api/me` - Get current user info
-- `POST /api/logout` - Logout
+### Auth
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/register` | Register new user |
+| POST | `/api/login` | Login |
+| GET | `/api/me` | Current user info |
+| POST | `/api/logout` | Logout |
 
-### Employee Endpoints
-- `GET /api/leave-types` - Get all leave types
-- `GET /api/leave/balance` - Get user's leave balance
-- `POST /api/leave/apply` - Submit leave request
-- `GET /api/leave/my-requests` - Get user's leave requests
+### Employee
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/leave-types` | All leave types |
+| GET | `/api/leave/balance` | User's leave balance |
+| POST | `/api/leave/apply` | Submit leave request |
+| GET | `/api/leave/my-requests` | User's requests |
 
-### Admin Endpoints
-- `GET /api/admin/dashboard` - Admin statistics
-- `GET /api/admin/leave/requests` - All leave requests
-- `POST /api/admin/leave/review/{id}` - Approve/reject request
+### Admin
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/admin/dashboard` | Stats |
+| GET | `/api/admin/leave/requests` | All requests |
+| POST | `/api/admin/leave/review/{id}` | Approve / reject |
 
-## AI Usage (Claude Code / GitHub Copilot)
-
-**How AI was leveraged in this project:**
-
-1. **Code Generation**: Used Copilot to scaffold Laravel models, controllers, migrations, and Next.js component structure
-2. **API Design**: Generated RESTful endpoint implementations with proper validation and error handling
-3. **Frontend Logic**: Automated form state management, API fetch logic, and conditional rendering patterns
-4. **Database Migrations**: Created schema migrations with relationships (User → LeaveRequest → LeaveType)
-5. **Problem Solving**: Debugged API integration issues (302 redirects, token handling) using Copilot suggestions
-6. **Testing Guidance**: Got recommendations for edge cases (leave balance validation, date range checks)
-
-**Key AI Interactions:**
-- Middleware protection (`EnsureUserIsAdmin`) - Suggested middleware pattern
-- Sanctum token integration - Fixed `createToken` undefined error
-- React list rendering - Resolved React key warnings
-- Tailwind centering - Applied CSS layout fixes
-
-## Assumptions
-
-1. **PostgreSQL is available** - Database connection must be configured before app runs
-2. **Users have unique emails** - Email is the unique identifier for login
-3. **Admin assignment is manual** - Admins are seeded in database or created with `is_admin=true` flag
-4. **Weekday calculations** - Leave days are calculated using weekday differences (excludes weekends)
-5. **Annual leave reset** - Leave balances are tracked by year (January-December)
-6. **Single admin note** - Each request can have one final admin note (not a comment thread)
-7. **No notifications** (core features implemented; notifications listed as bonus)
-8. **CORS handling** - Backend configured with CORS middleware for frontend requests
-9. **Stateless API** - All state persisted in database; frontend uses localStorage for auth token
-
-## Testing the Application
-
-### Test Users (Seeded Data)
-- **Admin**: `admin@example.com` / `password`
-- **Employee 1**: `john@example.com` / `password`
-- **Employee 2**: `jane@example.com` / `password`
-
-### Test Workflow
-1. Login as employee
-2. View leave balance
-3. Apply for leave (select type, date range, reason)
-4. View submitted request (status: PENDING)
-5. Logout and login as admin
-6. View all requests in "Review Requests"
-7. Approve/reject with admin note
-8. Check stats in admin dashboard
+---
 
 ## Screenshots
 
-> ### Admin Dashboard
-> ![Admin Dashboard](./docs/screenshots/admin.PNG)
-
-> ### Apply for Leave Dashboard
-> ![Employee Dashboard](./docs/screenshots/employee-apply-leave-page.PNG)
-
-> ### Register & Login Pages
-> ![Register Page](./docs/screenshots/register.PNG)
-
-> ![Login Page](./docs/screenshots/login.PNG)
-
-### Login / Register Page
-- Clean auth interface with email/password fields
-- Toggle between login and register modes
-- "Why this app?" side panel with feature overview
-
 ### Employee Dashboard
-- **Leave Application Form**: Dropdown for leave type, date pickers (start/end), reason textarea
-- **Leave Balance Section**: Cards showing remaining days per leave type (e.g., "10 days remaining")
-- **My Requests Section**: List of submitted leave requests with status badges (PENDING/APPROVED/REJECTED)
+![Employee Dashboard](./docs/screenshots/employee-apply-leave-page.PNG)
 
 ### Admin Dashboard
-- **Stats Cards**: Total requests, pending, approved, rejected, total employees (4-column grid)
-- **Review Requests Section**: List of all employee leave requests with:
-  - Employee name and leave type
-  - Date range
-  - Leave reason
-  - Status badge
-  - Admin note textarea
-  - Approve/Reject buttons
+![Admin Dashboard](./docs/screenshots/admin.PNG)
 
-### Responsive Design
-- Mobile-optimized layout with single-column on small screens
-- Grid layout adapts for tablets/desktops
-- Centered UI on desktop with max width container
+### Login / Register
+![Login Page](./docs/screenshots/login.PNG)
+![Register Page](./docs/screenshots/register.PNG)
 
-*Note: Add actual screenshots by replacing placeholder descriptions above*
+### Demo Mode for Testing
+![Demo mode](./docs/screenshots/demo-mode-for-testing.PNG)
 
-## Git Workflow
+---
 
-- **Main branch**: Production-ready code
-- **Feature branches**: Used during development (e.g., `feature/leave-api`, `feature/admin-dashboard`)
+## AI Usage
+
+This project used **GitHub Copilot** and **Claude** throughout development.
+
+| Area | How AI was used |
+|---|---|
+| Scaffolding | Generated Laravel models, controllers, and migrations |
+| API design | RESTful endpoint structure with validation and error handling |
+| Frontend | Form state management, API fetch logic, conditional rendering |
+| Debugging | Fixed 302 redirect issues, Sanctum `createToken` errors, React key warnings |
+| Refactoring | Split monolithic `page.tsx` into `AuthPage`, `EmployeeDashboard`, `AdminDashboard` |
+| Demo mode | Generated `mockApi.ts` and `mockData.ts` for frontend-only demo on Vercel |
+
+---
+
+## Assumptions
+
+1. PostgreSQL must be available and configured before running the backend
+2. Email is the unique identifier — no duplicate accounts
+3. Admin accounts are seeded; there is no self-serve admin registration
+4. Leave days exclude weekends
+5. Leave balances reset annually (January–December)
+6. Each request supports one admin note (not a comment thread)
+7. CORS is configured on the Laravel backend for frontend requests
+8. Demo mode data resets on page refresh (in-memory, by design)
+
+---
 
 ## Deployment
 
-### Deploy to Vercel (Frontend)
-1. Push code to GitHub
-2. Connect GitHub repo to Vercel
-3. Set environment variable: `NEXT_PUBLIC_API_URL` (production Laravel API URL)
-4. Deploy automatically on push to main
+### Frontend (Vercel)
+1. Push to GitHub
+2. Import repo in Vercel
+3. Set env variable: `NEXT_PUBLIC_API_URL` → your production Laravel API URL
+4. Deploy — auto-deploys on push to `main`
 
-### Deploy Backend (Laravel)
-- Options: Heroku, Railway, AWS, DigitalOcean, or any PHP hosting
-- Ensure PostgreSQL is available in production
-- Run migrations on production: `php artisan migrate --force`
-- Set `.env` variables for production (APP_KEY, DB credentials, SANCTUM_STATEFUL_DOMAINS)
+> The frontend works standalone on Vercel using demo mode even without a backend.
 
-## Bonus Features Implemented
+### Backend (Laravel)
+Any PHP host — Heroku, Railway, AWS, DigitalOcean.
 
-- ✅ **Dashboard**: Admin stats dashboard with request counts
-- ✅ **Clean UI**: Responsive Talwind CSS design with dark/light elements
-- ✅ **Leave Balance Tracking**: Real-time balance display
-- ❌ **Notifications**: Not yet implemented (can be added later)
+```bash
+php artisan migrate --force
+```
 
-## Future Enhancements
+Set production `.env`: `APP_KEY`, `DB_*`, `SANCTUM_STATEFUL_DOMAINS`.
 
-- Email notifications on leave approval/rejection
-- Bulk leave import/export
-- Leave request history/audit logs
+---
+
+## What's Not Implemented (Yet)
+
+- Email notifications on approval/rejection
 - Calendar view for leave planning
-- Team leave calendar
-- Recurring leave rules
+- Team leave overview
+- Bulk import/export
 - Multi-level approval workflow
+- Audit log / request history
 
-## License
-
-MIT
+---
 
 ## Author
 
-Built for SDE Assessment
+Built for SDE Assessment — Jaya Dubey

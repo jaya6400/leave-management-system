@@ -6,6 +6,8 @@ import { AuthForm } from "../types";
 type Props = {
   loading: boolean;
   error: string | null;
+  demoMode: boolean;
+  onToggleDemo: () => void;
   onSubmit: (mode: "login" | "register", form: AuthForm) => void;
 };
 
@@ -17,23 +19,71 @@ const emptyForm: AuthForm = {
   department: "",
 };
 
-export default function AuthPage({ loading, error, onSubmit }: Props) {
+const DEMO_CREDENTIALS = [
+  { label: "Admin", email: "admin@example.com", badge: "Admin", color: "bg-violet-100 text-violet-700" },
+  { label: "Employee", email: "john@example.com", badge: "Employee", color: "bg-sky-100 text-sky-700" },
+];
+
+export default function AuthPage({ loading, error, demoMode, onToggleDemo, onSubmit }: Props) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [form, setForm] = useState<AuthForm>(emptyForm);
 
   const set = (field: keyof AuthForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
 
+  const fillDemo = (email: string) =>
+    setForm((prev) => ({ ...prev, email, password: "password" }));
+
   return (
-    <div className="max-w-2xl rounded-3xl border border-slate-200 bg-white/90 p-8 shadow-xl shadow-slate-200/40">
-      <div className="mb-8 flex items-center justify-between">
+    <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white/90 p-8 shadow-xl shadow-slate-200/40">
+      {/* ── Header ── */}
+      <div className="mb-8 flex items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold">Leave Management</h1>
           <p className="text-sm text-slate-600">Login or register to manage leave requests.</p>
         </div>
+
+        {/* Demo mode toggle */}
+        <button
+          onClick={onToggleDemo}
+          className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition ${
+            demoMode
+              ? "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
+              : "border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200"
+          }`}
+        >
+          <span className={`h-2 w-2 rounded-full ${demoMode ? "bg-amber-400" : "bg-slate-400"}`} />
+          {demoMode ? "Demo mode ON" : "Try demo"}
+        </button>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+      {/* ── Demo credentials panel ── */}
+      {demoMode && (
+        <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-amber-700">
+            Demo credentials — click to fill
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {DEMO_CREDENTIALS.map((cred) => (
+              <button
+                key={cred.email}
+                onClick={() => fillDemo(cred.email)}
+                className="flex items-center justify-between rounded-xl border border-amber-200 bg-white px-4 py-3 text-left transition hover:border-amber-400 hover:shadow-sm"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-slate-800">{cred.email}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">password: password</p>
+                </div>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${cred.color}`}>
+                  {cred.badge}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         {/* ── Form ── */}
         <section className="space-y-4">
           {/* Mode toggle */}
@@ -60,8 +110,13 @@ export default function AuthPage({ loading, error, onSubmit }: Props) {
               <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
             )}
 
+            {demoMode && mode === "register" && (
+              <p className="mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-700">
+                Registration is disabled in demo mode.
+              </p>
+            )}
+
             <div className="space-y-4">
-              {/* Name — register only */}
               {mode === "register" && (
                 <label className="block space-y-2 text-sm text-slate-700">
                   <span>Name</span>
@@ -73,7 +128,6 @@ export default function AuthPage({ loading, error, onSubmit }: Props) {
                 </label>
               )}
 
-              {/* Email */}
               <label className="block space-y-2 text-sm text-slate-700">
                 <span>Email</span>
                 <input
@@ -84,7 +138,6 @@ export default function AuthPage({ loading, error, onSubmit }: Props) {
                 />
               </label>
 
-              {/* Password */}
               <label className="block space-y-2 text-sm text-slate-700">
                 <span>Password</span>
                 <input
@@ -95,7 +148,6 @@ export default function AuthPage({ loading, error, onSubmit }: Props) {
                 />
               </label>
 
-              {/* Confirm password + department — register only */}
               {mode === "register" && (
                 <>
                   <label className="block space-y-2 text-sm text-slate-700">
@@ -119,7 +171,6 @@ export default function AuthPage({ loading, error, onSubmit }: Props) {
               )}
             </div>
 
-            {/* ↓ mt-6 adds the extra space between last field and button */}
             <button
               type="button"
               onClick={() => onSubmit(mode, form)}
