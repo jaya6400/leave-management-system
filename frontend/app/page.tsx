@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { mockApiFetch } from "@/lib/mockApi";
 import {
   AuthForm,
   DashboardStats,
@@ -20,6 +21,7 @@ export default function Home() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
 
   // Employee state
   const [leaveTypes, setLeaveTypes] = useState<LeaveType[]>([]);
@@ -38,11 +40,17 @@ export default function Home() {
   // Shared
   const [requests, setRequests] = useState<LeaveRequest[]>([]);
 
-  // ── Restore token from localStorage ──────────────────────────────
+  // ── Unified fetch — routes to mock or real API ────────────────────
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const callApi = (path: string, _token?: string, init?: RequestInit) =>
+    demoMode ? mockApiFetch(path, init) : apiFetch(path, _token, init);
+
+  // ── Restore token from localStorage (real mode only) ──────────────
   useEffect(() => {
+    if (demoMode) return;
     const saved = window.localStorage.getItem("lm_token");
     if (saved) setToken(saved);
-  }, []);
+  }, [demoMode]);
 
   // ── Fetch current user when token changes ─────────────────────────
   useEffect(() => {
@@ -52,38 +60,38 @@ export default function Home() {
     }
 
     setLoading(true);
-    apiFetch("/me", token)
-      .then((data) => {
+    callApi("/me", token)
+      .then((data: any) => {
         setUser(data.user);
         setError(null);
       })
-      .catch((err) => {
+      .catch((err: Error) => {
         setToken(null);
         setUser(null);
-        window.localStorage.removeItem("lm_token");
+        if (!demoMode) window.localStorage.removeItem("lm_token");
         setError(err.message || "Unable to load user.");
       })
       .finally(() => setLoading(false));
-  }, [token]);
+  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Fetch role-specific data after user loads ─────────────────────
   useEffect(() => {
     if (!user || !token) return;
     user.role === "employee" ? fetchEmployeeData(token) : fetchAdminData(token);
-  }, [user, token]);
+  }, [user, token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Data fetchers ─────────────────────────────────────────────────
   const fetchEmployeeData = async (authToken: string) => {
     setLoading(true);
     try {
       const [types, balancesRes, myRequests] = await Promise.all([
-        apiFetch("/leave-types", authToken),
-        apiFetch("/leave/balance", authToken),
-        apiFetch("/leave/my-requests", authToken),
+        callApi("/leave-types", authToken),
+        callApi("/leave/balance", authToken),
+        callApi("/leave/my-requests", authToken),
       ]);
-      setLeaveTypes(types);
-      setBalances(balancesRes);
-      setRequests(myRequests);
+      setLeaveTypes(types as LeaveType[]);
+      setBalances(balancesRes as LeaveBalance[]);
+      setRequests(myRequests as LeaveRequest[]);
       setError(null);
     } catch (err) {
       setError((err as Error).message);
@@ -96,11 +104,11 @@ export default function Home() {
     setLoading(true);
     try {
       const [dashboardRes, allRequests] = await Promise.all([
-        apiFetch("/admin/dashboard", authToken),
-        apiFetch("/admin/leave/requests", authToken),
+        callApi("/admin/dashboard", authToken),
+        callApi("/admin/leave/requests", authToken),
       ]);
-      setStats(dashboardRes);
-      setRequests(allRequests);
+      setStats(dashboardRes as DashboardStats);
+      setRequests(allRequests as LeaveRequest[]);
       setError(null);
     } catch (err) {
       setError((err as Error).message);
@@ -113,12 +121,13 @@ export default function Home() {
   const handleAuth = async (mode: "login" | "register", form: AuthForm) => {
     setLoading(true);
     try {
-      const json = await apiFetch(mode === "login" ? "/login" : "/register", undefined, {
-        method: "POST",
-        body: JSON.stringify(form),
-      });
+      const json: any = await callApi(
+        mode === "login" ? "/login" : "/register",
+        undefined,
+        { method: "POST", body: JSON.stringify(form) }
+      );
       setToken(json.token);
-      window.localStorage.setItem("lm_token", json.token);
+      if (!demoMode) window.localStorage.setItem("lm_token", json.token);
       setUser(json.user);
       setError(null);
     } catch (err) {
@@ -131,8 +140,8 @@ export default function Home() {
   const logout = () => {
     if (!token) return;
     setLoading(true);
-    apiFetch("/logout", token, { method: "POST" }).finally(() => {
-      window.localStorage.removeItem("lm_token");
+    callApi("/logout", token, { method: "POST" }).finally(() => {
+      if (!demoMode) window.localStorage.removeItem("lm_token");
       setToken(null);
       setUser(null);
       setLeaveTypes([]);
@@ -143,6 +152,19 @@ export default function Home() {
     });
   };
 
+  const toggleDemoMode = () => {
+    setDemoMode((prev) => !prev);
+    // Reset session state
+    setToken(null);
+    setUser(null);
+    setError(null);
+    setLeaveTypes([]);
+    setBalances([]);
+    setRequests([]);
+    setStats(null);
+    window.localStorage.removeItem("lm_token");
+  };
+
   // ── Leave form handlers ───────────────────────────────────────────
   const handleLeaveFormChange = (field: keyof LeaveForm, value: string) =>
     setLeaveForm((prev) => ({ ...prev, [field]: value }));
@@ -151,7 +173,7 @@ export default function Home() {
     if (!token) return;
     setLoading(true);
     try {
-      const response = await apiFetch("/leave/apply", token, {
+      const response: any = await callApi("/leave/apply", token, {
         method: "POST",
         body: JSON.stringify({
           leave_type_id: Number(leaveForm.leave_type_id),
@@ -175,7 +197,7 @@ export default function Home() {
     if (!token) return;
     setLoading(true);
     try {
-      await apiFetch(`/admin/leave/review/${requestId}`, token, {
+      await callApi(`/admin/leave/review/${requestId}`, token, {
         method: "POST",
         body: JSON.stringify({ action, admin_note: reviewNotes[requestId] ?? null }),
       });
@@ -194,7 +216,13 @@ export default function Home() {
     return (
       <main className="min-h-screen bg-slate-100 px-4 py-8 text-slate-900 sm:px-6 lg:px-8">
         <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6">
-          <AuthPage loading={loading} error={error} onSubmit={handleAuth} />
+          <AuthPage
+            loading={loading}
+            error={error}
+            demoMode={demoMode}
+            onToggleDemo={toggleDemoMode}
+            onSubmit={handleAuth}
+          />
         </div>
       </main>
     );
@@ -209,6 +237,11 @@ export default function Home() {
             <h1 className="text-3xl font-semibold">Leave Management Dashboard</h1>
             <p className="mt-1 text-sm text-slate-600">
               Signed in as {user.name} ({user.role})
+              {demoMode && (
+                <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+                  Demo mode
+                </span>
+              )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
