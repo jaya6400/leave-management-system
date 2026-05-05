@@ -217,6 +217,9 @@ leave-management-system/
 > ### Admin Dashboard
 > ![Admin Dashboard](./docs/screenshots/admin.PNG)
 
+> ### Apply for Leave Dashboard
+> ![Employee Dashboard](./docs/screenshots/employee-apply-leave-page.PNG)
+
 > ### Register & Login Pages
 > ![Register Page](./docs/screenshots/register.PNG)
 
