@@ -269,9 +269,6 @@ export default function Home() {
               <h1 className="text-3xl font-semibold">Leave Management</h1>
               <p className="text-sm text-slate-600">Login or register to manage leave requests.</p>
             </div>
-            <div className="rounded-2xl bg-slate-100 px-4 py-2 text-sm text-slate-700">
-              API: {API_BASE}
-            </div>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-[1fr_340px]">

@@ -27,6 +27,7 @@ class LeaveController extends Controller
             ->where('year', now()->year)
             ->get()
             ->map(fn ($b) => [
+                'id'             => $b->id,
                 'leave_type'     => $b->leaveType->name,
                 'total_days'     => $b->total_days,
                 'used_days'      => $b->used_days,
