@@ -1,0 +1,6 @@
+docker run --name leave-pg \
+  -e POSTGRES_DB=leave_management \
+  -e POSTGRES_USER=postgres \
+  -e POSTGRES_PASSWORD=secret \
+  -p 5432:5432 \
+  -d postgres:16
