@@ -6,8 +6,9 @@ A lightweight, full-stack leave management system built with Laravel and Next.js
 
 ## Live Demo
 
-> Deployment on Netlify: [Website Link](https://leave-management-system-jd.netlify.app/)
-> **No backend needed.** Click **"Try demo"** on the login page to enable demo mode, then use one of the sample accounts below.
+- **Deployment on Netlify:** [Website Link](https://leave-management-system-jd.netlify.app/)
+
+- **No backend needed.** Click **"Try demo"** on the login page to enable demo mode, then use one of the sample accounts below.
 
 | Role | Email | Password |
 |---|---|---|
@@ -210,7 +211,7 @@ This project used **GitHub Copilot** and **Claude** throughout development.
 3. Set env variable: `NEXT_PUBLIC_API_URL` → your production Laravel API URL
 4. Deploy — auto-deploys on push to `main`
 
-> The frontend works standalone on Vercel using demo mode even without a backend.
+> The frontend works standalone on Netlify using demo mode even without a backend.
 
 ### Backend (Laravel)
 Any PHP host — Heroku, Railway, AWS, DigitalOcean.
