@@ -208,9 +208,9 @@ This project used **GitHub Copilot** and **Claude** throughout development.
 
 ## Deployment
 
-### Frontend (Vercel)
+### Frontend (NextJS)
 1. Push to GitHub
-2. Import repo in Vercel
+2. Import repo in Netlify
 3. Set env variable: `NEXT_PUBLIC_API_URL` → your production Laravel API URL
 4. Deploy — auto-deploys on push to `main`
 
