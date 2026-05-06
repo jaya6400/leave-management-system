@@ -172,6 +172,9 @@ npm run dev
 ### Demo Mode for Testing
 ![Demo mode](./docs/screenshots/demo-mode-for-testing.PNG)
 
+### Backend APIs on Developer Tools
+![APIs](./docs/screenshots/apis.PNG)
+
 ---
 
 ## AI Usage
